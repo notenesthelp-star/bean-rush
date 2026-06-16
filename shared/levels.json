@@ -1,0 +1,88 @@
+{
+  "_doc": "3D obstacle course. Coordinates: +X right, +Y up, +Z = race direction (start -> finish). Boxes are CENTER position {x,y,z} + full SIZE {w,h,d}. Top surface of a box = y + h/2.",
+  "levels": [
+    {
+      "id": "meadow",
+      "name": "Meadow Mayhem",
+      "theme": "Sunny grass fields. Soft, forgiving, bright. Teaches the movement language.",
+      "sky": "#9fdcff",
+      "ground": "#6fcf6f",
+      "gravity": 26,
+      "moveSpeed": 8,
+      "jumpVel": 10,
+      "spawn": { "x": 0, "y": 4, "z": 0 },
+      "finishZ": 130,
+      "deathY": -14,
+      "platforms": [
+        { "x": 0,  "y": 0, "z": 0,   "w": 18, "h": 2, "d": 16 },
+        { "x": 0,  "y": 0, "z": 18,  "w": 12, "h": 2, "d": 12 },
+        { "x": -3, "y": 0, "z": 32,  "w": 10, "h": 2, "d": 10 },
+        { "x": 3,  "y": 1, "z": 46,  "w": 10, "h": 2, "d": 10 },
+        { "x": 0,  "y": 0, "z": 60,  "w": 10, "h": 2, "d": 10 },
+        { "x": 0,  "y": 0, "z": 74,  "w": 10, "h": 2, "d": 10 },
+        { "x": 0,  "y": 0, "z": 90,  "w": 10, "h": 2, "d": 10 },
+        { "x": 0,  "y": 0, "z": 104, "w": 12, "h": 2, "d": 10 },
+        { "x": 0,  "y": 0, "z": 118, "w": 12, "h": 2, "d": 10 },
+        { "x": 0,  "y": 0, "z": 130, "w": 20, "h": 2, "d": 14 }
+      ],
+      "movers": [
+        { "x": 0, "y": 1, "z": 82, "w": 7, "h": 1, "d": 7, "axis": "x", "range": 5, "speed": 1.0 },
+        { "x": 6, "y": 1, "z": 46, "w": 5, "h": 1, "d": 5, "axis": "y", "range": 3, "speed": 0.8 }
+      ],
+      "hazards": [
+        { "x": -3, "y": 2.5, "z": 32, "w": 3, "h": 3, "d": 3 },
+        { "x": 0,  "y": 2.5, "z": 74, "w": 3, "h": 3, "d": 3 }
+      ],
+      "checkpoints": [
+        { "at": -999, "x": 0, "y": 4, "z": 0 },
+        { "at": 46,   "x": 3, "y": 5, "z": 46 },
+        { "at": 90,   "x": 0, "y": 5, "z": 90 },
+        { "at": 118,  "x": 0, "y": 5, "z": 118 }
+      ]
+    },
+    {
+      "id": "volcano",
+      "name": "Volcano Velocity",
+      "theme": "Lava chasms and crumbling rock. Tight gaps, fast movers, timing-heavy.",
+      "sky": "#2a1a22",
+      "ground": "#5a1f1f",
+      "gravity": 28,
+      "moveSpeed": 8.5,
+      "jumpVel": 10.5,
+      "spawn": { "x": 0, "y": 4, "z": 0 },
+      "finishZ": 175,
+      "deathY": -16,
+      "platforms": [
+        { "x": 0,  "y": 0, "z": 0,   "w": 16, "h": 2, "d": 14 },
+        { "x": 0,  "y": 0, "z": 16,  "w": 9,  "h": 2, "d": 8 },
+        { "x": -4, "y": 0, "z": 30,  "w": 8,  "h": 2, "d": 8 },
+        { "x": 4,  "y": 1, "z": 44,  "w": 8,  "h": 2, "d": 8 },
+        { "x": 0,  "y": 0, "z": 62,  "w": 9,  "h": 2, "d": 8 },
+        { "x": 0,  "y": 0, "z": 90,  "w": 9,  "h": 2, "d": 8 },
+        { "x": -5, "y": 1, "z": 108, "w": 8,  "h": 2, "d": 8 },
+        { "x": 5,  "y": 0, "z": 126, "w": 8,  "h": 2, "d": 8 },
+        { "x": 0,  "y": 0, "z": 150, "w": 10, "h": 2, "d": 8 },
+        { "x": 0,  "y": 0, "z": 162, "w": 10, "h": 2, "d": 8 },
+        { "x": 0,  "y": 0, "z": 175, "w": 20, "h": 2, "d": 14 }
+      ],
+      "movers": [
+        { "x": 0,  "y": 1, "z": 76,  "w": 6, "h": 1, "d": 6, "axis": "x", "range": 9,  "speed": 1.5 },
+        { "x": 0,  "y": 1, "z": 100, "w": 6, "h": 1, "d": 6, "axis": "y", "range": 5,  "speed": 1.2 },
+        { "x": 0,  "y": 1, "z": 138, "w": 6, "h": 1, "d": 6, "axis": "x", "range": 11, "speed": 1.8 }
+      ],
+      "hazards": [
+        { "x": 0,  "y": 2.5, "z": 16,  "w": 3, "h": 3, "d": 3 },
+        { "x": -4, "y": 2.5, "z": 30,  "w": 3, "h": 3, "d": 3 },
+        { "x": 0,  "y": 2.5, "z": 62,  "w": 3, "h": 3, "d": 3 },
+        { "x": -5, "y": 3.5, "z": 108, "w": 3, "h": 3, "d": 3 }
+      ],
+      "checkpoints": [
+        { "at": -999, "x": 0,  "y": 4, "z": 0 },
+        { "at": 44,   "x": 4,  "y": 5, "z": 44 },
+        { "at": 90,   "x": 0,  "y": 5, "z": 90 },
+        { "at": 126,  "x": 5,  "y": 5, "z": 126 },
+        { "at": 162,  "x": 0,  "y": 5, "z": 162 }
+      ]
+    }
+  ]
+}
