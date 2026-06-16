@@ -11,7 +11,7 @@
   .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     background: radial-gradient(circle at 50% 30%, rgba(40,40,80,.55), rgba(10,10,25,.85)); z-index: 10; }
   .hidden { display: none !important; }
-  .panel { background: #fff; border-radius: 22px; padding: 28px 30px; width: min(440px,92vw);
+  .panel { background: #fff; border-radius: 22px; padding: 28px 30px; width: min(460px,92vw);
     box-shadow: 0 24px 60px rgba(0,0,0,.45); text-align: center; }
   h1 { font-size: 44px; letter-spacing: 2px; color: #ff5d8f; text-shadow: 2px 2px 0 #ffd65d; }
   h2 { color: #333; margin-bottom: 6px; }
@@ -25,9 +25,9 @@
   button.primary { background: #ff5d8f; color: #fff; width: 100%; margin-top: 8px; }
   button:disabled { opacity: .5; cursor: default; }
   .err { color: #e23b3b; font-size: 13px; min-height: 16px; }
-  .levelpick { display: flex; gap: 8px; margin-bottom: 12px; }
-  .lvl { flex: 1; padding: 16px 8px; font-size: 14px; } .lvl.sel { background: #5d9bff; color: #fff; }
-  .players { list-style: none; text-align: left; margin: 6px 0 14px; max-height: 220px; overflow: auto; }
+  .levelpick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .lvl { padding: 14px 8px; font-size: 14px; font-weight: 700; } .lvl.sel { background: #5d9bff; color: #fff; }
+  .players { list-style: none; text-align: left; margin: 6px 0 14px; max-height: 200px; overflow: auto; }
   .players li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; background: #f6f7fb; margin-bottom: 6px; font-weight: 600; color: #444; }
   .dot { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; }
   .tag { margin-left: auto; font-size: 12px; padding: 2px 8px; border-radius: 8px; }
@@ -63,10 +63,7 @@
   <div class="panel">
     <h2>Room <span id="roomCode" class="code"></span></h2>
     <p class="sub">Share the code so friends can join from any device.</p>
-    <div class="levelpick">
-      <button data-idx="0" class="lvl sel">🌱 Meadow Mayhem</button>
-      <button data-idx="1" class="lvl">🌋 Volcano Velocity</button>
-    </div>
+    <div id="levelpick" class="levelpick"></div>
     <ul id="playerList" class="players"></ul>
     <div class="row">
       <button id="btnReady" class="primary">Ready</button>
@@ -93,26 +90,15 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="world.js"></script>
+<script src="levels.js"></script>
 <script>
-// ===================== LEVEL DATA (inlined) =============================
-const LEVELS = [
-  { id:"meadow", name:"Meadow Mayhem", sky:"#9fdcff", ground:"#6fcf6f", gravity:26, moveSpeed:8, jumpVel:10,
-    spawn:{x:0,y:4,z:0}, finishZ:130, deathY:-14,
-    platforms:[{x:0,y:0,z:0,w:18,h:2,d:16},{x:0,y:0,z:18,w:12,h:2,d:12},{x:-3,y:0,z:32,w:10,h:2,d:10},{x:3,y:1,z:46,w:10,h:2,d:10},{x:0,y:0,z:60,w:10,h:2,d:10},{x:0,y:0,z:74,w:10,h:2,d:10},{x:0,y:0,z:90,w:10,h:2,d:10},{x:0,y:0,z:104,w:12,h:2,d:10},{x:0,y:0,z:118,w:12,h:2,d:10},{x:0,y:0,z:130,w:20,h:2,d:14}],
-    movers:[{x:0,y:1,z:82,w:7,h:1,d:7,axis:"x",range:5,speed:1.0},{x:6,y:1,z:46,w:5,h:1,d:5,axis:"y",range:3,speed:0.8}],
-    hazards:[{x:-3,y:2.5,z:32,w:3,h:3,d:3},{x:0,y:2.5,z:74,w:3,h:3,d:3}],
-    checkpoints:[{at:-999,x:0,y:4,z:0},{at:46,x:3,y:5,z:46},{at:90,x:0,y:5,z:90},{at:118,x:0,y:5,z:118}] },
-  { id:"volcano", name:"Volcano Velocity", sky:"#2a1a22", ground:"#5a1f1f", gravity:28, moveSpeed:8.5, jumpVel:10.5,
-    spawn:{x:0,y:4,z:0}, finishZ:175, deathY:-16,
-    platforms:[{x:0,y:0,z:0,w:16,h:2,d:14},{x:0,y:0,z:16,w:9,h:2,d:8},{x:-4,y:0,z:30,w:8,h:2,d:8},{x:4,y:1,z:44,w:8,h:2,d:8},{x:0,y:0,z:62,w:9,h:2,d:8},{x:0,y:0,z:90,w:9,h:2,d:8},{x:-5,y:1,z:108,w:8,h:2,d:8},{x:5,y:0,z:126,w:8,h:2,d:8},{x:0,y:0,z:150,w:10,h:2,d:8},{x:0,y:0,z:162,w:10,h:2,d:8},{x:0,y:0,z:175,w:20,h:2,d:14}],
-    movers:[{x:0,y:1,z:76,w:6,h:1,d:6,axis:"x",range:9,speed:1.5},{x:0,y:1,z:100,w:6,h:1,d:6,axis:"y",range:5,speed:1.2},{x:0,y:1,z:138,w:6,h:1,d:6,axis:"x",range:11,speed:1.8}],
-    hazards:[{x:0,y:2.5,z:16,w:3,h:3,d:3},{x:-4,y:2.5,z:30,w:3,h:3,d:3},{x:0,y:2.5,z:62,w:3,h:3,d:3},{x:-5,y:3.5,z:108,w:3,h:3,d:3}],
-    checkpoints:[{at:-999,x:0,y:4,z:0},{at:44,x:4,y:5,z:44},{at:90,x:0,y:5,z:90},{at:126,x:5,y:5,z:126},{at:162,x:0,y:5,z:162}] }
-];
+const LEVELS = window.LEVELS;
+const EMOJI = { meadow:'🌱', volcano:'🌋', sky:'☁️', neon:'🌃' };
 const COLORS = ['#ff5d5d','#5d9bff','#5dff8f','#ffd65d','#c97dff','#ff9d4d','#4de1ff','#ff7de0'];
 
 // ===================== PHYSICS (host runs this for everyone) =============
-const PHX=0.5,PHY=0.9,PHZ=0.5,DT=1/30,DIVE_TIME=0.35,DIVE_BOOST=1.6,RACE_MAX=150;
+const PHX=0.5,PHY=0.9,PHZ=0.5,DT=1/30,DIVE_TIME=0.35,DIVE_BOOST=1.6,RACE_MAX=180;
 const overlap=(ax,ay,az,b)=>Math.abs(ax-b.x)<PHX+b.w/2&&Math.abs(ay-b.y)<PHY+b.h/2&&Math.abs(az-b.z)<PHZ+b.d/2;
 const moff=(m,t)=>Math.sin(t*m.speed)*m.range;
 class BeanSim {
@@ -140,46 +126,16 @@ class BeanSim {
       if(p.z>=L.finishZ && !p.finished){ p.finished=true; p.vx=p.vy=p.vz=0; }
     }
   }
-  info(){ const L=this.L; return {id:L.id,name:L.name,sky:L.sky,ground:L.ground,finishZ:L.finishZ,deathY:L.deathY,platforms:L.platforms,movers:L.movers,hazards:L.hazards}; }
+  info(){ return this.L; }
 }
 
-// ===================== RENDER ===========================================
+// ===================== RENDER (shared world.js) =========================
 const canvas=document.getElementById('game');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true;
-const scene=new THREE.Scene(); scene.background=new THREE.Color('#9fdcff'); scene.fog=new THREE.Fog('#9fdcff',60,220);
-const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,1000);
-const sun=new THREE.DirectionalLight(0xffffff,1.4); sun.position.set(30,60,10); sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-80; sun.shadow.camera.right=80; sun.shadow.camera.top=80; sun.shadow.camera.bottom=-80; sun.shadow.camera.far=200; scene.add(sun);
-scene.add(new THREE.HemisphereLight(0xffffff,0x444466,0.7));
-function resize(){ renderer.setSize(innerWidth,innerHeight); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); }
-addEventListener('resize',resize); resize();
-
-const worldGroup=new THREE.Group(); scene.add(worldGroup); const moverMeshes=[]; let curLevel=null;
-function mkBox(w,h,d,c){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:0.85})); m.castShadow=m.receiveShadow=true; return m; }
-function buildWorld(L){
-  curLevel=L; worldGroup.clear(); moverMeshes.length=0;
-  scene.background=new THREE.Color(L.sky); scene.fog.color=new THREE.Color(L.sky);
-  L.platforms.forEach(p=>{const m=mkBox(p.w,p.h,p.d,L.ground);m.position.set(p.x,p.y,p.z);worldGroup.add(m);});
-  L.movers.forEach(mv=>{const m=mkBox(mv.w,mv.h,mv.d,'#7a5dff');m.position.set(mv.x,mv.y,mv.z);worldGroup.add(m);moverMeshes.push({mesh:m,def:mv});});
-  L.hazards.forEach(h=>{const m=mkBox(h.w,h.h,h.d,'#ff2d2d');m.material.emissive=new THREE.Color('#661010');m.position.set(h.x,h.y,h.z);worldGroup.add(m);});
-  const gate=mkBox(22,0.4,1,'#fff'); gate.position.set(0,0.4,L.finishZ); worldGroup.add(gate);
-  for(let i=-10;i<=10;i+=2){const post=mkBox(0.6,8,0.6,i%4===0?'#222':'#fff');post.position.set(i,4,L.finishZ);worldGroup.add(post);}
-}
-function makeBean(color){
-  const g=new THREE.Group();
-  const bodyMat=new THREE.MeshStandardMaterial({color,roughness:0.5});
-  const limbMat=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(0.7),roughness:0.6});
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.5,0.7,6,12),bodyMat); body.castShadow=true; body.position.y=0.1; g.add(body);
-  const eye=x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(0.12,12,12),new THREE.MeshStandardMaterial({color:'#fff'}));const pu=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,8),new THREE.MeshStandardMaterial({color:'#111'}));pu.position.z=0.09;e.add(pu);e.position.set(x,0.45,0.42);return e;};
-  g.add(eye(-0.18),eye(0.18));
-  const limb=(px,py,len)=>{const pivot=new THREE.Group();pivot.position.set(px,py,0);const m=new THREE.Mesh(new THREE.CapsuleGeometry(0.13,len,4,8),limbMat);m.position.y=-(len/2+0.13);m.castShadow=true;pivot.add(m);g.add(pivot);return pivot;};
-  g.userData={armL:limb(-0.52,0.2,0.4),armR:limb(0.52,0.2,0.4),legL:limb(-0.22,-0.42,0.42),legR:limb(0.22,-0.42,0.42),phase:0};
-  return g;
-}
+const ctx=BeanWorld.create(canvas);
+const tmp=new THREE.Vector3();
 const avatars=new Map(); // id -> {group, prev,target,prevT,lastT, vx,vz,ground,diving}
-function ensureAvatar(id,color){ if(avatars.has(id))return avatars.get(id); const group=makeBean(color||'#5d9bff'); scene.add(group); const a={group,prev:null,target:null,prevT:0,lastT:0}; avatars.set(id,a); return a; }
-function removeAvatar(id){ const a=avatars.get(id); if(a){scene.remove(a.group);avatars.delete(id);} }
+function ensureAvatar(id,color){ if(avatars.has(id))return avatars.get(id); const group=BeanWorld.makeBean(color||'#5d9bff'); ctx.scene.add(group); const a={group,prev:null,target:null,prevT:0,lastT:0}; avatars.set(id,a); return a; }
+function removeAvatar(id){ const a=avatars.get(id); if(a){ctx.scene.remove(a.group);avatars.delete(id);} }
 function clearAvatars(){ [...avatars.keys()].forEach(removeAvatar); }
 
 // ===================== INPUT + CAMERA ===================================
@@ -196,14 +152,10 @@ function readInput(){
 }
 
 // ===================== NETWORK (PeerJS) =================================
-// Roles: HOST owns the simulation; GUESTS send input and render state.
 const $=id=>document.getElementById(id);
 let peer=null, isHost=false, myId=null, myName='Bean', phase='menu', selLevel=0;
-let conns=new Map();   // host: peerId -> DataConnection
-let hostConn=null;     // guest: connection to host
-let players=new Map(); // host: id -> player object (physics + meta)
+let conns=new Map(), hostConn=null, players=new Map();
 let sim=null, loop=null, cdTimer=null, raceStart=0, finishCount=0;
-let lobbyCache=[];     // latest lobby list for rendering
 
 function PID(code){ return 'beanrush-v1-'+code; }
 function makeCode(){ let c=''; for(let i=0;i<4;i++) c+='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]; return c; }
@@ -213,20 +165,15 @@ function hostCreate(code){
   peer=new Peer(PID(code));
   peer.on('open',()=>{
     isHost=true; myId='host'; phase='lobby';
-    const me={ id:'host', name:myName, color:COLORS[0], ready:false };
-    players.set('host', me);
+    players.set('host',{ id:'host', name:myName, color:COLORS[0], ready:false });
     $('roomCode').textContent=code; showScreen('lobby'); hostSendLobby();
   });
-  peer.on('error',err=>{
-    if(err.type==='unavailable-id'){ const c=makeCode(); hostCreate(c); } // collision, retry
-    else $('menuErr').textContent='Connection error: '+err.type;
-  });
+  peer.on('error',err=>{ if(err.type==='unavailable-id'){ hostCreate(makeCode()); } else $('menuErr').textContent='Connection error: '+err.type; });
   peer.on('connection',conn=>{
     conn.on('open',()=>{
       if(phase!=='lobby'){ conn.send({t:'error',msg:'Match already in progress.'}); setTimeout(()=>conn.close(),300); return; }
       conns.set(conn.peer,conn);
-      const color=COLORS[players.size%COLORS.length];
-      players.set(conn.peer,{ id:conn.peer, name:'Bean', color, ready:false });
+      players.set(conn.peer,{ id:conn.peer, name:'Bean', color:COLORS[players.size%COLORS.length], ready:false });
       hostSendLobby();
     });
     conn.on('data',d=>hostOnData(conn.peer,d));
@@ -245,9 +192,7 @@ function hostOnData(pid,m){
 function hostBroadcast(msg){ for(const c of conns.values()) if(c.open) c.send(msg); }
 function hostSendLobby(){
   const list=[...players.values()].map(p=>({id:p.id,name:p.name,color:p.color,ready:p.ready,host:p.id==='host'}));
-  lobbyCache=list;
-  const msg={t:'lobby',players:list,levelIdx:selLevel,levelName:LEVELS[selLevel].name,phase};
-  hostBroadcast(msg); renderLobby(list); // host renders its own lobby too
+  hostBroadcast({t:'lobby',players:list,levelIdx:selLevel,phase}); renderLobby(list);
 }
 function hostStart(){
   if(!isHost||phase!=='lobby')return;
@@ -255,8 +200,7 @@ function hostStart(){
   if(ps.length===0||!ps.every(p=>p.ready)){ $('lobbyHint').textContent='Everyone must ready up first.'; return; }
   phase='countdown'; sim=new BeanSim(LEVELS[selLevel]);
   for(const p of players.values()) sim.spawn(p);
-  const info=sim.info();
-  hostBroadcast({t:'levelInfo',level:info,levelIdx:selLevel}); onLevelInfo(info);
+  hostBroadcast({t:'levelInfo',levelIdx:selLevel}); onLevelInfo(selLevel);
   let n=3; hostBroadcast({t:'countdown',n}); onCountdown(n);
   cdTimer=setInterval(()=>{ n--; if(n>0){ hostBroadcast({t:'countdown',n}); onCountdown(n); }
     else{ clearInterval(cdTimer); hostBroadcast({t:'countdown',n:0}); onCountdown(0); hostBeginRace(); } },1000);
@@ -264,8 +208,7 @@ function hostStart(){
 function hostBeginRace(){
   phase='racing'; raceStart=Date.now(); finishCount=0;
   loop=setInterval(()=>{
-    const arr=[...players.values()];
-    sim.step(arr);
+    const arr=[...players.values()]; sim.step(arr);
     for(const p of arr){ if(p.finished && !p.place){ p.place=++finishCount; p.finishTime=(Date.now()-raceStart)/1000; const msg={t:'placed',id:p.id,place:p.place,time:p.finishTime}; hostBroadcast(msg); onPlaced(msg); } }
     const elapsed=(Date.now()-raceStart)/1000;
     const state={t:'state',time:elapsed,players:arr.map(p=>({id:p.id,color:p.color,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),vx:+p.vx.toFixed(2),vz:+p.vz.toFixed(2),ground:p.onGround,diving:p.diveTimer>0,finished:p.finished}))};
@@ -294,9 +237,9 @@ function guestJoin(code){
 }
 function guestOnData(m){
   switch(m.t){
-    case 'lobby': selLevel=m.levelIdx; phase=m.phase; lobbyCache=m.players; showScreen('lobby'); renderLobby(m.players); break;
+    case 'lobby': selLevel=m.levelIdx; phase=m.phase; showScreen('lobby'); renderLobby(m.players); break;
     case 'error': $('menuErr').textContent=m.msg; break;
-    case 'levelInfo': onLevelInfo(m.level); break;
+    case 'levelInfo': onLevelInfo(m.levelIdx); break;
     case 'countdown': onCountdown(m.n); break;
     case 'state': onState(m); break;
     case 'placed': onPlaced(m); break;
@@ -306,7 +249,7 @@ function guestOnData(m){
 function guestSend(msg){ if(hostConn&&hostConn.open) hostConn.send(msg); }
 
 // ---------- shared view handlers (run on BOTH host and guest) ----------
-function onLevelInfo(level){ buildWorld(level); clearAvatars(); }
+function onLevelInfo(idx){ selLevel=idx; BeanWorld.buildWorld(ctx, LEVELS[idx]); clearAvatars(); }
 function onCountdown(n){ phase = n>0 ? 'countdown' : 'racing'; showScreen('hud'); $('bigMsg').textContent = n>0?n:'GO!'; if(n===0) setTimeout(()=>$('bigMsg').textContent='',700); }
 function onState(m){
   phase='racing'; $('timer').textContent=m.time.toFixed(1)+'s';
@@ -323,13 +266,10 @@ function onResults(m){ phase='results'; $('resLevel').textContent=m.levelName; c
   $('btnAgain').classList.toggle('hidden',!isHost); $('resHint').classList.toggle('hidden',isHost); showScreen('results'); }
 
 // ===================== RENDER LOOP ======================================
-const tmp=new THREE.Vector3();
 function frame(){
   requestAnimationFrame(frame);
-  const t=performance.now()/1000;
-  for(const {mesh,def} of moverMeshes){ mesh.position.set(def.x,def.y,def.z); mesh.position[def.axis]+=moff(def,t); }
+  BeanWorld.update(ctx, performance.now()/1000);
 
-  // Local player sends input to host (or is the host).
   if(phase==='racing'||phase==='countdown'){
     const inp=readInput();
     if(isHost){ const me=players.get('host'); if(me&&me.input){ me.input.mx=inp.mx; me.input.mz=inp.mz; me.input.jump=inp.jump; me.input.dive=inp.dive; } }
@@ -341,23 +281,26 @@ function frame(){
     if(!a.target) continue;
     const span=Math.max(16,a.lastT-a.prevT), alpha=Math.min(1,(now-a.lastT)/span+0.5), s=a.prev||a.target;
     a.group.position.set(s.x+(a.target.x-s.x)*alpha, s.y+(a.target.y-s.y)*alpha, s.z+(a.target.z-s.z)*alpha);
-    const hsp=Math.hypot(a.vx||0,a.vz||0); if(hsp>0.4) a.group.rotation.y=Math.atan2(a.vx,a.vz);
-    a.group.scale.setScalar(a.diving?1.15:1);
-    const ud=a.group.userData, moving=hsp>0.6&&a.ground; ud.phase+=moving?hsp*0.05:0;
-    const sw=moving?Math.sin(ud.phase)*0.9:0, air=!a.ground, k=0.3, L=(g,tg)=>g.rotation.x+=(tg-g.rotation.x)*k;
-    L(ud.legL,air?-0.5:sw); L(ud.legR,air?0.5:-sw); L(ud.armL,air?-2.2:-sw); L(ud.armR,air?-2.2:sw);
+    BeanWorld.animateBean(a.group, a.vx, a.vz, a.ground, a.diving);
   }
   const me=avatars.get(isHost?'host':myId);
   if(me){ const p=me.group.position, dist=11, height=6;
-    camera.position.set(p.x-Math.sin(camYaw)*dist, p.y+height, p.z-Math.cos(camYaw)*dist);
-    tmp.set(p.x,p.y+1.5,p.z); camera.lookAt(tmp); }
-  renderer.render(scene,camera);
+    ctx.camera.position.set(p.x-Math.sin(camYaw)*dist, p.y+height, p.z-Math.cos(camYaw)*dist);
+    tmp.set(p.x,p.y+1.5,p.z); ctx.camera.lookAt(tmp); }
+  ctx.renderer.render(ctx.scene,ctx.camera);
 }
 frame();
 
 // ===================== UI ===============================================
 function showScreen(name){ ['menu','lobby','results'].forEach(s=>$(s).classList.toggle('hidden',s!==name)); $('hud').classList.toggle('hidden',name!=='hud'); }
 function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function buildLevelButtons(){
+  const wrap=$('levelpick'); wrap.innerHTML='';
+  LEVELS.forEach((L,i)=>{ const b=document.createElement('button'); b.className='lvl'; b.dataset.idx=i;
+    b.innerHTML=(EMOJI[L.id]||'🏁')+' '+L.name;
+    b.onclick=()=>{ if(isHost&&phase==='lobby'){ selLevel=i; hostSendLobby(); } };
+    wrap.appendChild(b); });
+}
 function renderLobby(list){
   document.querySelectorAll('.lvl').forEach(b=>{ b.classList.toggle('sel',+b.dataset.idx===selLevel); b.disabled=!isHost; });
   const ul=$('playerList'); ul.innerHTML='';
@@ -366,9 +309,9 @@ function renderLobby(list){
   $('btnStart').classList.toggle('hidden',!isHost);
   $('lobbyHint').textContent=isHost?'Pick a level and start when everyone is ready.':'Waiting for the host to start…';
 }
+buildLevelButtons();
 $('btnCreate').onclick=()=>{ myName=$('name').value.trim()||'Bean'; $('menuErr').textContent=''; hostCreate(makeCode()); };
 $('btnJoin').onclick=()=>{ myName=$('name').value.trim()||'Bean'; const code=$('joinCode').value.trim().toUpperCase(); if(!code){$('menuErr').textContent='Enter a room code.';return;} $('menuErr').textContent=''; guestJoin(code); };
-document.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{ if(isHost&&phase==='lobby'){ selLevel=+b.dataset.idx; hostSendLobby(); } });
 $('btnReady').onclick=()=>{ const on=$('btnReady').dataset.on==='1'; const val=!on; $('btnReady').dataset.on=val?'1':'0'; $('btnReady').textContent=val?'Not Ready':'Ready';
   if(isHost){ players.get('host').ready=val; hostSendLobby(); } else guestSend({t:'ready',val}); };
 $('btnStart').onclick=()=>{ if(isHost) hostStart(); };

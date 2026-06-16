@@ -11,13 +11,13 @@
   .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     background: radial-gradient(circle at 50% 30%, rgba(40,40,80,.55), rgba(10,10,25,.85)); z-index: 10; }
   .hidden { display: none !important; }
-  .panel { background: #fff; border-radius: 22px; padding: 30px; width: min(440px, 92vw);
+  .panel { background: #fff; border-radius: 22px; padding: 30px; width: min(460px, 92vw);
     box-shadow: 0 24px 60px rgba(0,0,0,.45); text-align: center; }
   h1 { font-size: 46px; letter-spacing: 2px; color: #ff5d8f; text-shadow: 2px 2px 0 #ffd65d; }
   h2 { color: #333; margin-bottom: 8px; }
   .sub { color: #777; font-size: 14px; margin: 10px 0 18px; }
-  .levelpick { display: flex; gap: 10px; margin: 16px 0; }
-  .lvl { flex: 1; padding: 18px 8px; border: 2px solid #eee; border-radius: 14px; background: #f6f7fb;
+  .levelpick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+  .lvl { padding: 16px 8px; border: 2px solid #eee; border-radius: 14px; background: #f6f7fb;
     cursor: pointer; font-size: 15px; font-weight: 700; color: #444; }
   .lvl.sel { background: #5d9bff; color: #fff; border-color: #5d9bff; }
   button.primary { padding: 14px; border: none; border-radius: 12px; font-size: 17px; font-weight: 800;
@@ -42,13 +42,10 @@
   <div class="panel">
     <h1>BEAN RUSH</h1>
     <p class="sub">Solo time trial — race to the finish line as fast as you can.</p>
-    <div class="levelpick">
-      <button class="lvl sel" data-idx="0">🌱 Meadow Mayhem</button>
-      <button class="lvl" data-idx="1">🌋 Volcano Velocity</button>
-    </div>
+    <div id="levelpick" class="levelpick"></div>
     <button id="btnStart" class="primary">Start Race</button>
     <p id="best" class="best"></p>
-    <p class="sub" style="margin-top:14px">WASD move · Mouse drag / Q·E look · Space jump · Shift dive · R restart</p>
+    <p class="sub" style="margin-top:14px">Click to lock mouse · WASD move · Slide mouse / Q·E look · Space jump · Shift dive · R restart</p>
   </div>
 </div>
 
@@ -69,152 +66,53 @@
   <div id="controls">Click to lock mouse · WASD move · Slide mouse / Q·E look · Space jump · Shift dive · R restart</div>
 </div>
 
-<!-- UMD build (global THREE) so this file works by double-click (file://). -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="world.js"></script>
+<script src="levels.js"></script>
 <script>
-// ====================== LEVEL DATA (inlined) ============================
-// +X right, +Y up, +Z = race direction. Boxes are CENTER {x,y,z}+SIZE {w,h,d}.
-const LEVELS = [
-  {
-    id:"meadow", name:"Meadow Mayhem", sky:"#9fdcff", ground:"#6fcf6f",
-    gravity:26, moveSpeed:8, jumpVel:10, spawn:{x:0,y:4,z:0},
-    finishZ:130, deathY:-14,
-    platforms:[
-      {x:0,y:0,z:0,w:18,h:2,d:16},{x:0,y:0,z:18,w:12,h:2,d:12},{x:-3,y:0,z:32,w:10,h:2,d:10},
-      {x:3,y:1,z:46,w:10,h:2,d:10},{x:0,y:0,z:60,w:10,h:2,d:10},{x:0,y:0,z:74,w:10,h:2,d:10},
-      {x:0,y:0,z:90,w:10,h:2,d:10},{x:0,y:0,z:104,w:12,h:2,d:10},{x:0,y:0,z:118,w:12,h:2,d:10},
-      {x:0,y:0,z:130,w:20,h:2,d:14}
-    ],
-    movers:[
-      {x:0,y:1,z:82,w:7,h:1,d:7,axis:"x",range:5,speed:1.0},
-      {x:6,y:1,z:46,w:5,h:1,d:5,axis:"y",range:3,speed:0.8}
-    ],
-    hazards:[{x:-3,y:2.5,z:32,w:3,h:3,d:3},{x:0,y:2.5,z:74,w:3,h:3,d:3}],
-    checkpoints:[{at:-999,x:0,y:4,z:0},{at:46,x:3,y:5,z:46},{at:90,x:0,y:5,z:90},{at:118,x:0,y:5,z:118}]
-  },
-  {
-    id:"volcano", name:"Volcano Velocity", sky:"#2a1a22", ground:"#5a1f1f",
-    gravity:28, moveSpeed:8.5, jumpVel:10.5, spawn:{x:0,y:4,z:0},
-    finishZ:175, deathY:-16,
-    platforms:[
-      {x:0,y:0,z:0,w:16,h:2,d:14},{x:0,y:0,z:16,w:9,h:2,d:8},{x:-4,y:0,z:30,w:8,h:2,d:8},
-      {x:4,y:1,z:44,w:8,h:2,d:8},{x:0,y:0,z:62,w:9,h:2,d:8},{x:0,y:0,z:90,w:9,h:2,d:8},
-      {x:-5,y:1,z:108,w:8,h:2,d:8},{x:5,y:0,z:126,w:8,h:2,d:8},{x:0,y:0,z:150,w:10,h:2,d:8},
-      {x:0,y:0,z:162,w:10,h:2,d:8},{x:0,y:0,z:175,w:20,h:2,d:14}
-    ],
-    movers:[
-      {x:0,y:1,z:76,w:6,h:1,d:6,axis:"x",range:9,speed:1.5},
-      {x:0,y:1,z:100,w:6,h:1,d:6,axis:"y",range:5,speed:1.2},
-      {x:0,y:1,z:138,w:6,h:1,d:6,axis:"x",range:11,speed:1.8}
-    ],
-    hazards:[
-      {x:0,y:2.5,z:16,w:3,h:3,d:3},{x:-4,y:2.5,z:30,w:3,h:3,d:3},
-      {x:0,y:2.5,z:62,w:3,h:3,d:3},{x:-5,y:3.5,z:108,w:3,h:3,d:3}
-    ],
-    checkpoints:[{at:-999,x:0,y:4,z:0},{at:44,x:4,y:5,z:44},{at:90,x:0,y:5,z:90},
-      {at:126,x:5,y:5,z:126},{at:162,x:0,y:5,z:162}]
-  }
-];
+const LEVELS = window.LEVELS;
+const EMOJI = { meadow:'🌱', volcano:'🌋', sky:'☁️', neon:'🌃' };
 
-// ====================== PHYSICS (client-side sim) =======================
-const PHX=0.5,PHY=0.9,PHZ=0.5, DIVE_TIME=0.35, DIVE_BOOST=1.6, STEP=1/60;
-const overlap=(ax,ay,az,b)=> Math.abs(ax-b.x)<PHX+b.w/2 && Math.abs(ay-b.y)<PHY+b.h/2 && Math.abs(az-b.z)<PHZ+b.d/2;
-function moverOffset(m,t){ return Math.sin(t*m.speed)*m.range; }
-
+// ===================== PHYSICS (single-player) ==========================
+const PHX=0.5,PHY=0.9,PHZ=0.5,STEP=1/60,DIVE_TIME=0.35,DIVE_BOOST=1.6;
+const overlap=(ax,ay,az,b)=>Math.abs(ax-b.x)<PHX+b.w/2&&Math.abs(ay-b.y)<PHY+b.h/2&&Math.abs(az-b.z)<PHZ+b.d/2;
+const moff=(m,t)=>Math.sin(t*m.speed)*m.range;
 class Sim {
   constructor(level){ this.L=level; this.time=0; this.player=this.fresh(); }
-  fresh(){ const cp=this.L.checkpoints[0];
-    return {x:cp.x,y:cp.y,z:cp.z,vx:0,vy:0,vz:0,onGround:false,groundMover:-1,cpIndex:0,diveTimer:0,finished:false,finishTime:0}; }
-  respawn(p){ const cp=this.L.checkpoints[p.cpIndex]||this.L.checkpoints[0];
-    p.x=cp.x;p.y=cp.y;p.z=cp.z;p.vx=p.vy=p.vz=0;p.diveTimer=0;p.onGround=false;p.groundMover=-1; }
-  solids(t){ const out=this.L.platforms.map(b=>({...b,id:-1}));
-    this.L.movers.forEach((m,i)=>{ const b={...m,id:i}; b[m.axis]+=moverOffset(m,t); out.push(b); }); return out; }
+  fresh(){ const c=this.L.checkpoints[0];
+    return {x:c.x,y:c.y,z:c.z,vx:0,vy:0,vz:0,onGround:false,groundMover:-1,cpIndex:0,diveTimer:0,finished:false,finishTime:0}; }
+  respawn(p){ const c=this.L.checkpoints[p.cpIndex]||this.L.checkpoints[0];
+    p.x=c.x;p.y=c.y;p.z=c.z;p.vx=p.vy=p.vz=0;p.diveTimer=0;p.onGround=false;p.groundMover=-1; }
+  solids(t){ const o=this.L.platforms.map(b=>({...b,id:-1})); this.L.movers.forEach((m,i)=>{const b={...m,id:i};b[m.axis]+=moff(m,t);o.push(b);}); return o; }
   step(p,input){
-    const L=this.L, t=this.time, tPrev=t-STEP, solids=this.solids(t);
-    // carry by mover stood on last tick
-    if(p.groundMover>=0){ const m=L.movers[p.groundMover];
-      if(m){ const d=moverOffset(m,t)-moverOffset(m,tPrev); p[m.axis]+=d; } }
-    let speed=L.moveSpeed;
-    if(p.diveTimer>0){ p.diveTimer-=STEP; speed*=DIVE_BOOST; }
-    let mx=input.mx, mz=input.mz; const mag=Math.hypot(mx,mz); if(mag>1){mx/=mag;mz/=mag;}
-    p.vx=mx*speed; p.vz=mz*speed;
-    if(input.jump && p.onGround){ p.vy=L.jumpVel; p.onGround=false; }
-    if(input.dive && p.diveTimer<=0 && p.onGround){ p.diveTimer=DIVE_TIME; }
-    p.vy-=L.gravity*STEP;
-    p.onGround=false; p.groundMover=-1;
-    // X
-    p.x+=p.vx*STEP;
-    for(const b of solids) if(overlap(p.x,p.y,p.z,b)){ const push=(PHX+b.w/2)-Math.abs(p.x-b.x); p.x+=p.x<b.x?-push:push; p.vx=0; }
-    // Z
-    p.z+=p.vz*STEP;
-    for(const b of solids) if(overlap(p.x,p.y,p.z,b)){ const push=(PHZ+b.d/2)-Math.abs(p.z-b.z); p.z+=p.z<b.z?-push:push; p.vz=0; }
-    // Y
-    p.y+=p.vy*STEP;
-    for(const b of solids) if(overlap(p.x,p.y,p.z,b)){
-      if(p.vy<=0 && p.y>b.y){ p.y=b.y+b.h/2+PHY; p.onGround=true; p.groundMover=b.id; }
-      else { p.y=b.y-b.h/2-PHY; } p.vy=0; }
-    for(const h of L.hazards) if(overlap(p.x,p.y,p.z,h)){ this.respawn(p); break; }
-    if(p.y<L.deathY) this.respawn(p);
-    const next=L.checkpoints[p.cpIndex+1]; if(next && p.z>next.at) p.cpIndex++;
-    if(p.z>=L.finishZ && !p.finished){ p.finished=true; p.finishTime=this.time; }
+    const L=this.L,t=this.time,tp=t-STEP,sol=this.solids(t);
+    if(p.groundMover>=0){const m=L.movers[p.groundMover];if(m){p[m.axis]+=moff(m,t)-moff(m,tp);}}
+    let sp=L.moveSpeed; if(p.diveTimer>0){p.diveTimer-=STEP;sp*=DIVE_BOOST;}
+    let mx=input.mx,mz=input.mz;const mg=Math.hypot(mx,mz);if(mg>1){mx/=mg;mz/=mg;}
+    p.vx=mx*sp;p.vz=mz*sp;
+    if(input.jump&&p.onGround){p.vy=L.jumpVel;p.onGround=false;}
+    if(input.dive&&p.diveTimer<=0&&p.onGround){p.diveTimer=DIVE_TIME;}
+    p.vy-=L.gravity*STEP; p.onGround=false;p.groundMover=-1;
+    p.x+=p.vx*STEP; for(const b of sol)if(overlap(p.x,p.y,p.z,b)){const pu=(PHX+b.w/2)-Math.abs(p.x-b.x);p.x+=p.x<b.x?-pu:pu;p.vx=0;}
+    p.z+=p.vz*STEP; for(const b of sol)if(overlap(p.x,p.y,p.z,b)){const pu=(PHZ+b.d/2)-Math.abs(p.z-b.z);p.z+=p.z<b.z?-pu:pu;p.vz=0;}
+    p.y+=p.vy*STEP; for(const b of sol)if(overlap(p.x,p.y,p.z,b)){if(p.vy<=0&&p.y>b.y){p.y=b.y+b.h/2+PHY;p.onGround=true;p.groundMover=b.id;}else{p.y=b.y-b.h/2-PHY;}p.vy=0;}
+    for(const h of L.hazards)if(overlap(p.x,p.y,p.z,h)){this.respawn(p);break;}
+    if(p.y<L.deathY)this.respawn(p);
+    const nx=L.checkpoints[p.cpIndex+1]; if(nx&&p.z>nx.at)p.cpIndex++;
+    if(p.z>=L.finishZ&&!p.finished){p.finished=true;p.finishTime=this.time;}
   }
 }
 
-// ====================== RENDER + GAME LOOP ==============================
+// ===================== RENDER (shared world.js) =========================
 const canvas=document.getElementById('game');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true;
-const scene=new THREE.Scene(); scene.background=new THREE.Color('#9fdcff');
-scene.fog=new THREE.Fog('#9fdcff',60,220);
-const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,1000);
-const sun=new THREE.DirectionalLight(0xffffff,1.4); sun.position.set(30,60,10); sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-80; sun.shadow.camera.right=80;
-sun.shadow.camera.top=80; sun.shadow.camera.bottom=-80; sun.shadow.camera.far=200; scene.add(sun);
-scene.add(new THREE.HemisphereLight(0xffffff,0x444466,0.7));
-function resize(){ renderer.setSize(innerWidth,innerHeight); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); }
-addEventListener('resize',resize); resize();
+const ctx=BeanWorld.create(canvas);
+const bean=BeanWorld.makeBean('#ff5d5d'); ctx.scene.add(bean);
+const tmp=new THREE.Vector3();
 
-const worldGroup=new THREE.Group(); scene.add(worldGroup); const moverMeshes=[];
-function mkBox(w,h,d,c){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
-  new THREE.MeshStandardMaterial({color:c,roughness:0.85})); m.castShadow=m.receiveShadow=true; return m; }
-function buildWorld(L){
-  worldGroup.clear(); moverMeshes.length=0;
-  scene.background=new THREE.Color(L.sky); scene.fog.color=new THREE.Color(L.sky);
-  L.platforms.forEach(p=>{ const m=mkBox(p.w,p.h,p.d,L.ground); m.position.set(p.x,p.y,p.z); worldGroup.add(m); });
-  L.movers.forEach(mv=>{ const m=mkBox(mv.w,mv.h,mv.d,'#7a5dff'); m.position.set(mv.x,mv.y,mv.z); worldGroup.add(m); moverMeshes.push({mesh:m,def:mv}); });
-  L.hazards.forEach(h=>{ const m=mkBox(h.w,h.h,h.d,'#ff2d2d'); m.material.emissive=new THREE.Color('#661010'); m.position.set(h.x,h.y,h.z); worldGroup.add(m); });
-  const gate=mkBox(22,0.4,1,'#ffffff'); gate.position.set(0,0.4,L.finishZ); worldGroup.add(gate);
-  for(let i=-10;i<=10;i+=2){ const post=mkBox(0.6,8,0.6,i%4===0?'#222':'#fff'); post.position.set(i,4,L.finishZ); worldGroup.add(post); }
-}
-function makeBean(color){
-  const g=new THREE.Group();
-  const bodyMat=new THREE.MeshStandardMaterial({color,roughness:0.5});
-  const limbMat=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(0.7),roughness:0.6});
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.5,0.7,6,12),bodyMat);
-  body.castShadow=true; body.position.y=0.1; g.add(body);
-  const eye=x=>{ const e=new THREE.Mesh(new THREE.SphereGeometry(0.12,12,12),new THREE.MeshStandardMaterial({color:'#fff'}));
-    const pu=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,8),new THREE.MeshStandardMaterial({color:'#111'})); pu.position.z=0.09;
-    e.add(pu); e.position.set(x,0.45,0.42); return e; };
-  g.add(eye(-0.18),eye(0.18));
-  // A limb is a pivot group (rotates at the shoulder/hip) with a capsule hanging down.
-  function limb(px,py,len){
-    const pivot=new THREE.Group(); pivot.position.set(px,py,0);
-    const m=new THREE.Mesh(new THREE.CapsuleGeometry(0.13,len,4,8),limbMat);
-    m.position.y=-(len/2+0.13); m.castShadow=true; pivot.add(m);
-    g.add(pivot); return pivot;
-  }
-  const armL=limb(-0.52,0.2,0.4),  armR=limb(0.52,0.2,0.4);
-  const legL=limb(-0.22,-0.42,0.42), legR=limb(0.22,-0.42,0.42);
-  g.userData={armL,armR,legL,legR,phase:0};
-  return g;
-}
-const bean=makeBean('#ff5d5d'); scene.add(bean);
-
-// ---- input ----
+// ===================== INPUT ============================================
 const keys={}; addEventListener('keydown',e=>{ keys[e.code]=true; if(e.code==='KeyR') restart(); });
 addEventListener('keyup',e=>{ keys[e.code]=false; });
 let camYaw=0;
-// Pointer lock: click once to capture the mouse, then just slide to look. Esc releases.
 canvas.addEventListener('click',()=>{ if(running) canvas.requestPointerLock(); });
 addEventListener('mousemove',e=>{ if(document.pointerLockElement===canvas) camYaw-=e.movementX*0.0025; });
 function readInput(){
@@ -222,32 +120,36 @@ function readInput(){
   const fwd=(keys['KeyW']||keys['ArrowUp']?1:0)-(keys['KeyS']||keys['ArrowDown']?1:0);
   const str=(keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0);
   const s=Math.sin(camYaw),c=Math.cos(camYaw);
-  // forward = (sin,cos); right = (-cos,sin). (Strafe was previously inverted.)
   return { mx:fwd*s-str*c, mz:fwd*c+str*s, jump:!!keys['Space'], dive:!!(keys['ShiftLeft']||keys['ShiftRight']) };
 }
 
-// ---- state ----
-let sim=null, level=null, levelIdx=0, running=false, startWall=0, acc=0, lastFrame=0;
+// ===================== STATE / UI =======================================
+let sim=null, level=null, levelIdx=0, running=false, acc=0, lastFrame=0;
 const $=id=>document.getElementById(id);
-function bestKey(i){ return 'beanrush_best_'+LEVELS[i].id; }
-function fmt(t){ return t.toFixed(2)+'s'; }
-function showBest(){ const b=localStorage.getItem(bestKey(levelIdx));
-  $('best').textContent = b ? 'Best: '+fmt(+b) : 'No time yet — set one!'; }
+const bestKey=i=>'beanrush_best_'+LEVELS[i].id;
+const fmt=t=>t.toFixed(2)+'s';
+function showBest(){ const b=localStorage.getItem(bestKey(levelIdx)); $('best').textContent=b?'Best: '+fmt(+b):'No time yet — set one!'; }
 
-document.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('.lvl').forEach(x=>x.classList.remove('sel'));
-  b.classList.add('sel'); levelIdx=+b.dataset.idx; showBest();
-});
+function buildLevelButtons(){
+  const wrap=$('levelpick'); wrap.innerHTML='';
+  LEVELS.forEach((L,i)=>{ const b=document.createElement('button'); b.className='lvl'+(i===0?' sel':'');
+    b.innerHTML=(EMOJI[L.id]||'🏁')+' '+L.name;
+    b.onclick=()=>{ document.querySelectorAll('.lvl').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); levelIdx=i; showBest(); };
+    wrap.appendChild(b); });
+}
+buildLevelButtons(); showBest();
+
 $('btnStart').onclick=start;
 $('btnReplay').onclick=()=>{ $('win').classList.add('hidden'); start(); };
 $('btnMenu').onclick=()=>{ $('win').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); running=false; };
 
 function start(){
-  level=LEVELS[levelIdx]; buildWorld(level); sim=new Sim(level);
+  level=LEVELS[levelIdx]; BeanWorld.buildWorld(ctx, level); sim=new Sim(level);
   $('menu').classList.add('hidden'); $('win').classList.add('hidden'); $('hud').classList.remove('hidden');
   $('bigMsg').textContent='3'; running=false;
-  let n=3; const cd=setInterval(()=>{ n--; if(n>0){ $('bigMsg').textContent=n; }
-    else if(n===0){ $('bigMsg').textContent='GO!'; running=true; startWall=performance.now(); lastFrame=startWall; acc=0; }
+  let n=3; const cd=setInterval(()=>{ n--;
+    if(n>0){ $('bigMsg').textContent=n; }
+    else if(n===0){ $('bigMsg').textContent='GO!'; running=true; lastFrame=performance.now(); acc=0; }
     else { clearInterval(cd); $('bigMsg').textContent=''; } },700);
 }
 function restart(){ if(level) start(); }
@@ -255,53 +157,34 @@ function restart(){ if(level) start(); }
 function finish(){
   running=false; if(document.exitPointerLock) document.exitPointerLock();
   const t=sim.player.finishTime;
-  const prev=localStorage.getItem(bestKey(levelIdx)); const isBest=!prev || t<+prev;
+  const prev=localStorage.getItem(bestKey(levelIdx)); const isBest=!prev||t<+prev;
   if(isBest) localStorage.setItem(bestKey(levelIdx), t.toFixed(2));
-  $('winTitle').textContent = isBest ? 'New Best! 🏆' : 'Finished! 🎉';
-  $('winTime').textContent = 'Your time: '+fmt(t);
-  $('winBest').textContent = 'Best: '+fmt(isBest? t : +prev);
+  $('winTitle').textContent=isBest?'New Best! 🏆':'Finished! 🎉';
+  $('winTime').textContent='Your time: '+fmt(t);
+  $('winBest').textContent='Best: '+fmt(isBest?t:+prev);
   $('hud').classList.add('hidden'); $('win').classList.remove('hidden');
 }
 
-const tmp=new THREE.Vector3();
+// ===================== LOOP =============================================
 function loop(now){
   requestAnimationFrame(loop);
-  // animate movers visually
-  const vt=sim ? sim.time : now/1000;
-  for(const {mesh,def} of moverMeshes){ mesh.position.set(def.x,def.y,def.z); mesh.position[def.axis]+=moverOffset(def,vt); }
-
-  if(running && sim){
+  BeanWorld.update(ctx, now/1000);
+  if(running&&sim){
     const input=readInput();
-    // fixed timestep
-    let dt=(now-lastFrame)/1000; lastFrame=now; if(dt>0.1) dt=0.1; acc+=dt;
+    let dt=(now-lastFrame)/1000; lastFrame=now; if(dt>0.1)dt=0.1; acc+=dt;
     while(acc>=STEP){ sim.time+=STEP; sim.step(sim.player,input); acc-=STEP; }
     const p=sim.player;
     bean.position.set(p.x,p.y,p.z);
-    if(Math.hypot(p.vx,p.vz)>0.4) bean.rotation.y=Math.atan2(p.vx,p.vz);
-    bean.scale.setScalar(p.diveTimer>0?1.15:1);
-    // ---- run cycle: legs swing opposite, arms counter-swing; tuck/flail in air ----
-    const ud=bean.userData, hsp=Math.hypot(p.vx,p.vz), moving=hsp>0.6&&p.onGround;
-    ud.phase += moving ? hsp*0.05 : 0;
-    const sw = moving ? Math.sin(ud.phase)*0.9 : 0;
-    const air = !p.onGround, k=0.3;
-    const lerp=(g,t)=>{ g.rotation.x += (t-g.rotation.x)*k; };
-    lerp(ud.legL, air? -0.5 :  sw);
-    lerp(ud.legR, air?  0.5 : -sw);
-    lerp(ud.armL, air? -2.2 : -sw);
-    lerp(ud.armR, air? -2.2 :  sw);
+    BeanWorld.animateBean(bean,p.vx,p.vz,p.onGround,p.diveTimer>0);
     $('timer').textContent=fmt(sim.time);
-    $('cp').textContent='Checkpoint '+ (p.cpIndex) + ' / ' + (level.checkpoints.length-1) +
-      '   ·   '+ Math.max(0, Math.round(level.finishZ - p.z)) + 'm to finish';
+    $('cp').textContent='Checkpoint '+p.cpIndex+' / '+(level.checkpoints.length-1)+'   ·   '+Math.max(0,Math.round(level.finishZ-p.z))+'m to finish';
     if(p.finished) finish();
   }
-
-  // camera follows bean
   const p=bean.position, dist=11, height=6;
-  camera.position.set(p.x-Math.sin(camYaw)*dist, p.y+height, p.z-Math.cos(camYaw)*dist);
-  tmp.set(p.x,p.y+1.5,p.z); camera.lookAt(tmp);
-  renderer.render(scene,camera);
+  ctx.camera.position.set(p.x-Math.sin(camYaw)*dist, p.y+height, p.z-Math.cos(camYaw)*dist);
+  tmp.set(p.x,p.y+1.5,p.z); ctx.camera.lookAt(tmp);
+  ctx.renderer.render(ctx.scene,ctx.camera);
 }
-showBest();
 requestAnimationFrame(loop);
 </script>
 </body>
